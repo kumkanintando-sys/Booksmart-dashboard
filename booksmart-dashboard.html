@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b55">
+  <title>Booksmart | Staff Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--navy:#102b55;--blue:#2456a6;--sky:#eaf2ff;--ink:#17243a;--muted:#718096;--line:#e5eaf2;--paper:#f6f8fc;--white:#fff;--green:#16845b;--red:#b42318;--gold:#f4b942}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;font-weight:700}
+    .primary{background:var(--blue);color:white}.secondary{background:var(--sky);color:var(--navy)}.danger{background:#fff0ef;color:var(--red)}.quiet{background:transparent;color:var(--muted)}
+    .shell{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:244px;background:var(--navy);color:#fff;padding:25px 17px;display:flex;flex-direction:column;z-index:5}
+    .brand{font-size:23px;font-weight:850;letter-spacing:-.8px;padding:4px 12px 30px}.brand span{color:#a9c8ff}.navlabel{font-size:10px;letter-spacing:1.6px;color:#9bb0d0;padding:10px 12px}
+    .navbtn{width:100%;text-align:left;background:transparent;color:#dce7f8;padding:12px;border-radius:10px;margin:2px 0}.navbtn.active,.navbtn:hover{background:#244675;color:#fff}.sidebottom{margin-top:auto;color:#a9bad3;font-size:12px;padding:12px}
+    main{margin-left:244px;padding:28px 34px;max-width:1500px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}.eyebrow{color:var(--blue);font-weight:800;font-size:11px;letter-spacing:1.5px;text-transform:uppercase}.top h1{font-size:29px;letter-spacing:-1px;margin:4px 0}.muted{color:var(--muted)}.topright{display:flex;gap:10px;align-items:center}
+    .pill{border-radius:30px;background:#e7f7ef;color:var(--green);padding:7px 11px;font-size:12px;font-weight:800}.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 3px 14px #1a31500a}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:18px}.statname{font-size:13px;color:var(--muted)}.statvalue{font-size:30px;font-weight:850;letter-spacing:-1px;margin-top:5px}.statfoot{font-size:12px;color:var(--muted);margin-top:3px}
+    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}.search{flex:1;min-width:180px}.field, input,textarea,select{width:100%;border:1px solid #dce3ed;border-radius:10px;background:#fff;padding:11px 12px;color:var(--ink);outline:none}.field:focus,input:focus,textarea:focus,select:focus{border-color:#7da5e8;box-shadow:0 0 0 3px #2456a615}
+    .tablewrap{overflow:auto}.products{width:100%;border-collapse:collapse;min-width:680px}.products th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.8px;padding:12px;border-bottom:1px solid var(--line)}.products td{padding:13px 12px;border-bottom:1px solid #edf0f5;vertical-align:middle}.prod{display:flex;align-items:center;gap:12px;min-width:200px}.thumb{height:48px;width:48px;border-radius:10px;background:var(--sky);object-fit:cover;display:grid;place-items:center;color:var(--blue);font-weight:800}.prodname{font-weight:750}.sub{font-size:12px;color:var(--muted)}.tag{display:inline-block;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:800;background:#eef3fb;color:#52657f}.tag.special{background:#fff5d9;color:#875b00}.tag.off{background:#f1f2f4;color:#777}
+    .section{display:none}.section.active{display:block}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.sectionhead h2{margin:0;font-size:19px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.formgroup label{display:block;font-size:12px;font-weight:750;color:#53627a;margin-bottom:6px}.formgroup.full{grid-column:1/-1}.checkrow{display:flex;gap:18px;flex-wrap:wrap}.checkrow label{display:flex;align-items:center;gap:8px;font-size:13px}.checkrow input{width:auto}
+    .modalback{display:none;position:fixed;inset:0;background:#0b1d36a8;z-index:20;align-items:center;justify-content:center;padding:16px}.modalback.show{display:flex}.modal{width:min(650px,100%);max-height:92vh;overflow:auto;background:white;border-radius:18px;padding:23px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modalhead h2{margin:0}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}.notice{padding:12px 14px;border-radius:10px;background:#eef5ff;color:#234b87;font-size:13px;margin-bottom:16px}.error{background:#fff0ef;color:var(--red)}.empty{text-align:center;padding:35px;color:var(--muted)}
+    #login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(140deg,#102b55,#1f4f91)}.loginbox{width:min(420px,100%);background:white;border-radius:20px;padding:30px;box-shadow:0 20px 60px #06172f55}.loginbox h1{margin:0 0 5px}.loginbox .formgroup{margin-top:15px}.loginbox button{width:100%;margin-top:18px}.hidden{display:none!important}.smallbtn{padding:8px 10px;font-size:12px}.filelabel{display:inline-flex;align-items:center;gap:8px;background:var(--sky);color:var(--navy);padding:10px 13px;border-radius:10px;font-weight:750;cursor:pointer}.filelabel input{display:none}.preview{max-width:100%;max-height:140px;border-radius:10px;display:none;margin-top:10px}
+    @media(max-width:850px){.sidebar{width:72px;padding:18px 9px}.brand{font-size:0;padding:8px 10px 26px}.brand:after{content:"B";font-size:24px}.navlabel{display:none}.navbtn{font-size:0;text-align:center;padding:13px 5px}.navbtn span{font-size:18px}.sidebottom{font-size:0;padding:4px}main{margin-left:72px;padding:22px 16px}.stats{grid-template-columns:1fr 1fr}.stats .card:last-child{grid-column:1/-1}}
+    @media(max-width:520px){.top{align-items:flex-start}.top h1{font-size:24px}.topright .pill{display:none}.stats{gap:9px}.card{padding:15px}.statvalue{font-size:25px}.formgrid{grid-template-columns:1fr}.formgroup.full{grid-column:auto}}
+  </style>
+</head>
+<body>
+  <section id="login">
+    <div class="loginbox">
+      <div class="eyebrow">BOOKSMART STAFF</div>
+      <h1>Welcome back.</h1>
+      <p class="muted">Sign in to manage products, specials and store information.</p>
+      <div id="loginMsg" class="notice hidden"></div>
+      <form id="loginForm">
+        <div class="formgroup"><label for="email">STAFF EMAIL</label><input id="email" type="email" autocomplete="username" required placeholder="staff@booksmart.com"></div>
+        <div class="formgroup"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></div>
+        <button class="primary" type="submit" id="loginBtn">Sign in</button>
+      </form>
+      <p class="sub" style="margin-top:16px">Staff accounts must be created by the project administrator in Supabase Auth.</p>
+    </div>
+  </section>
+
+  <div id="app" class="shell hidden">
+    <aside class="sidebar">
+      <div class="brand">book<span>smart</span>.</div>
+      <div class="navlabel">WORKSPACE</div>
+      <button class="navbtn active" data-page="overview"><span>▦</span> &nbsp; Overview</button>
+      <button class="navbtn" data-page="products"><span>▤</span> &nbsp; Products</button>
+      <button class="navbtn" data-page="settings"><span>⚙</span> &nbsp; Store settings</button>
+      <div class="sidebottom">BOOKSMART.COM · STAFF</div>
+    </aside>
+    <main>
+      <header class="top">
+        <div><div class="eyebrow">BOOKSMART / ADMIN</div><h1 id="pageTitle">Overview</h1><div class="muted" id="pageSubtitle">Your store at a glance.</div></div>
+        <div class="topright"><span class="pill">● Secure session</span><button class="secondary" id="logoutBtn">Sign out</button></div>
+      </header>
+
+      <section id="overview" class="section active">
+        <div class="stats">
+          <div class="card"><div class="statname">Active products</div><div class="statvalue" id="statActive">—</div><div class="statfoot">Visible in the shop</div></div>
+          <div class="card"><div class="statname">Special offers</div><div class="statvalue" id="statSpecial">—</div><div class="statfoot">Highlighted at the top of the shop</div></div>
+          <div class="card"><div class="statname">Low stock</div><div class="statvalue" id="statLow">—</div><div class="statfoot">Products with 5 or fewer units</div></div>
+        </div>
+        <div class="card">
+          <div class="sectionhead"><div><h2>Recently updated products</h2><div class="sub">Manage your catalogue from one place.</div></div><button class="primary" id="quickAdd">＋ Add product</button></div>
+          <div class="tablewrap"><table class="products"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="products" class="section">
+        <div class="card">
+          <div class="sectionhead"><div><h2>Product catalogue</h2><div class="sub">Add, edit, feature and publish your products.</div></div><button class="primary" id="addProduct">＋ Add product</button></div>
+          <div class="toolbar"><input class="search" id="searchProducts" placeholder="Search products or categories…"><select id="filterProducts" style="max-width:170px"><option value="all">All products</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="special">Specials</option><option value="low">Low stock</option></select></div>
+          <div class="tablewrap"><table class="products"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Special</th><th>Actions</th></tr></thead><tbody id="productRows"></tbody></table></div>
+          <div id="productEmpty" class="empty hidden">No products found. Add your first product.</div>
+        </div>
+      </section>
+
+      <section id="settings" class="section">
+        <div class="card">
+          <div class="sectionhead"><div><h2>Store information</h2><div class="sub">These details can be displayed on the public shop.</div></div></div>
+          <div id="settingsMsg" class="notice hidden"></div>
+          <form id="settingsForm" style="margin-top:20px">
+            <div class="formgrid">
+              <div class="formgroup"><label>PHONE</label><input id="storePhone" placeholder="+27 …"></div>
+              <div class="formgroup"><label>WHATSAPP</label><input id="storeWhatsapp" placeholder="+27 …"></div>
+              <div class="formgroup"><label>EMAIL</label><input id="storeEmail" type="email" placeholder="hello@booksmart.com"></div>
+              <div class="formgroup"><label>DELIVERY INFORMATION</label><input id="storeDelivery" placeholder="Delivery within 7 days"></div>
+              <div class="formgroup full"><label>SHOP BANNER TEXT</label><textarea id="storeBanner" rows="3" placeholder="Everything you need for the school year."></textarea></div>
+            </div>
+            <div class="actions"><button class="primary" type="submit">Save store details</button></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modalback" id="productModal">
+    <div class="modal">
+      <div class="modalhead"><div><div class="eyebrow">CATALOGUE</div><h2 id="modalTitle">Add product</h2></div><button class="quiet" id="closeModal">✕</button></div>
+      <div id="modalMsg" class="notice hidden"></div>
+      <form id="productForm">
+        <input type="hidden" id="productId">
+        <div class="formgrid">
+          <div class="formgroup full"><label>PRODUCT NAME *</label><input id="pName" required maxlength="140" placeholder="e.g. 72-page exercise book"></div>
+          <div class="formgroup"><label>CATEGORY *</label><input id="pCategory" required placeholder="Stationery"></div>
+          <div class="formgroup"><label>PRICE (R) *</label><input id="pPrice" type="number" min="0" step="0.01" required placeholder="29.99"></div>
+          <div class="formgroup"><label>STOCK QUANTITY</label><input id="pStock" type="number" min="0" step="1" value="0"></div>
+          <div class="formgroup"><label>PRODUCT PHOTO</label><label class="filelabel">＋ Choose image<input id="pImage" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="imagePreview" class="preview" alt="Selected product preview"><div class="sub">JPG, PNG or WebP · maximum 5 MB</div></div>
+          <div class="formgroup full"><label>DESCRIPTION</label><textarea id="pDescription" rows="3" placeholder="Product details…"></textarea></div>
+          <div class="formgroup full checkrow"><label><input id="pActive" type="checkbox" checked> Active (visible in shop)</label><label><input id="pSpecial" type="checkbox"> Feature as a special</label></div>
+        </div>
+        <div class="actions"><button type="button" class="secondary" id="cancelProduct">Cancel</button><button class="primary" type="submit" id="saveProduct">Save product</button></div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // The publishable key is designed for browser use. Never put a Supabase secret/service-role key here.
+  const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL_HERE";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PgCuaeuCAYnba0j6fT-YBg_GJDnYCtr";
+  const BUCKET = "product-images";
+  const $ = id => document.getElementById(id);
+  let db = null, products = [], selectedFile = null;
+
+  function show(el, message, error=false) { el.textContent = message; el.classList.remove("hidden"); el.classList.toggle("error", error); }
+  function hide(el) { el.classList.add("hidden"); }
+  function money(n) { return "R" + Number(n || 0).toFixed(2); }
+  function escapeHtml(v="") { return String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function connect() {
+    if (!window.supabase) throw new Error("Supabase library did not load. Check your internet connection.");
+    if (SUPABASE_URL.includes("PASTE_")) throw new Error("Add your Supabase project URL in dashboard.html before using the dashboard.");
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  }
+  function go(page) {
+    document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === page));
+    document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+    $("pageTitle").textContent = ({overview:"Overview",products:"Products",settings:"Store settings"})[page];
+    $("pageSubtitle").textContent = ({overview:"Your store at a glance.",products:"Manage your Booksmart catalogue.",settings:"Keep your customer-facing information up to date."})[page];
+    if (page === "products") renderProducts();
+  }
+  async function loadProducts() {
+    const {data,error} = await db.from("products").select("*").order("updated_at",{ascending:false});
+    if (error) throw error;
+    products = data || []; renderOverview(); renderProducts();
+  }
+  function productRow(p, compact=false) {
+    const img = p.image_url ? `<img class="thumb" src="${escapeHtml(p.image_url)}" alt="">` : `<div class="thumb">BS</div>`;
+    return `<tr><td><div class="prod">${img}<div><div class="prodname">${escapeHtml(p.name)}</div><div class="sub">${escapeHtml(p.category)}</div></div></div></td>
+      <td>${money(p.price)}</td><td>${Number(p.stock_qty||0)}</td>${compact?`<td>${p.active?'<span class="tag">Active</span>':'<span class="tag off">Hidden</span>'}</td><td><button class="secondary smallbtn" data-edit="${p.id}">Edit</button></td>`:
+      `<td>${p.active?'<span class="tag">Active</span>':'<span class="tag off">Hidden</span>'}</td><td>${p.is_special?'<span class="tag special">Special</span>':'—'}</td><td><button class="secondary smallbtn" data-edit="${p.id}">Edit</button></td>`}</tr>`;
+  }
+  function renderOverview() {
+    $("statActive").textContent = products.filter(p=>p.active).length;
+    $("statSpecial").textContent = products.filter(p=>p.active && p.is_special).length;
+    $("statLow").textContent = products.filter(p=>p.active && Number(p.stock_qty)<=5).length;
+    const rows = products.slice(0,6);
+    $("recentRows").innerHTML = rows.length ? rows.map(p=>productRow(p,true)).join("") : `<tr><td colspan="5" class="empty">Your catalogue is empty. Add your first product.</td></tr>`;
+  }
+  function renderProducts() {
+    const q = $("searchProducts").value.trim().toLowerCase(), f=$("filterProducts").value;
+    const list = products.filter(p => {
+      const match = (p.name+" "+p.category).toLowerCase().includes(q);
+      const filter = f==="all" || (f==="active"&&p.active) || (f==="inactive"&&!p.active) || (f==="special"&&p.is_special) || (f==="low"&&Number(p.stock_qty)<=5);
+      return match && filter;
+    });
+    $("productRows").innerHTML = list.map(p=>productRow(p,false)).join("");
+    $("productEmpty").classList.toggle("hidden",list.length!==0);
+  }
+  function openProduct(p=null) {
+    $("productForm").reset(); $("productId").value=p?.id||"";
+    $("modalTitle").textContent=p?"Edit product":"Add product";
+    $("pName").value=p?.name||""; $("pCategory").value=p?.category||""; $("pPrice").value=p?.price??"";
+    $("pStock").value=p?.stock_qty??0; $("pDescription").value=p?.description||"";
+    $("pActive").checked=p?.active??true; $("pSpecial").checked=p?.is_special??false;
+    selectedFile=null; $("pImage").value=""; $("imagePreview").style.display=p?.image_url?"block":"none"; $("imagePreview").src=p?.image_url||"";
+    hide($("modalMsg")); $("productModal").classList.add("show");
+  }
+  function closeProduct(){ $("productModal").classList.remove("show"); }
+  async function uploadImage(file) {
+    if (!file) return null;
+    if (file.size > 5*1024*1024) throw new Error("Image must be 5 MB or smaller.");
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Use a JPG, PNG or WebP image.");
+    const ext = file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const {error} = await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+    if (error) throw error;
+    return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  async function saveProduct(e) {
+    e.preventDefault(); const btn=$("saveProduct"); btn.disabled=true; btn.textContent="Saving…";
+    try {
+      const id=$("productId").value;
+      let image_url = id ? (products.find(p=>p.id===id)?.image_url||null) : null;
+      if (selectedFile) image_url=await uploadImage(selectedFile);
+      const payload={name:$("pName").value.trim(),category:$("pCategory").value.trim(),price:Number($("pPrice").value),stock_qty:Number($("pStock").value||0),description:$("pDescription").value.trim(),image_url,is_special:$("pSpecial").checked,active:$("pActive").checked,updated_at:new Date().toISOString()};
+      const result=id ? await db.from("products").update(payload).eq("id",id) : await db.from("products").insert(payload);
+      if (result.error) throw result.error;
+      closeProduct(); await loadProducts();
+    } catch(err) { show($("modalMsg"),err.message||"Could not save product.",true); }
+    finally { btn.disabled=false; btn.textContent="Save product"; }
+  }
+  async function loadSettings() {
+    const {data,error}=await db.from("store_settings").select("*").eq("id",1).maybeSingle();
+    if(error) throw error;
+    if(data){$("storePhone").value=data.phone||"";$("storeWhatsapp").value=data.whatsapp||"";$("storeEmail").value=data.email||"";$("storeDelivery").value=data.delivery_info||"";$("storeBanner").value=data.banner_text||"";}
+  }
+  async function saveSettings(e) {
+    e.preventDefault();
+    const payload={id:1,phone:$("storePhone").value.trim(),whatsapp:$("storeWhatsapp").value.trim(),email:$("storeEmail").value.trim(),delivery_info:$("storeDelivery").value.trim(),banner_text:$("storeBanner").value.trim(),updated_at:new Date().toISOString()};
+    const {error}=await db.from("store_settings").upsert(payload,{onConflict:"id"});
+    if(error) show($("settingsMsg"),error.message,true); else show($("settingsMsg"),"Store details saved.");
+  }
+  async function enterApp(session) {
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    try { await loadProducts(); await loadSettings(); }
+    catch(err) { alert("Dashboard connected, but data could not load: "+err.message); }
+  }
+  document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault(); const btn=$("loginBtn");btn.disabled=true;btn.textContent="Signing in…";
+    try { if(!db) connect(); const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value}); if(error)throw error; await enterApp(data.session); }
+    catch(err){show($("loginMsg"),err.message||"Sign-in failed.",true);}
+    finally{btn.disabled=false;btn.textContent="Sign in";}
+  });
+  $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();$("app").classList.add("hidden");$("login").classList.remove("hidden");});
+  $("addProduct").addEventListener("click",()=>openProduct());$("quickAdd").addEventListener("click",()=>openProduct());
+  $("closeModal").addEventListener("click",closeProduct);$("cancelProduct").addEventListener("click",closeProduct);
+  $("productForm").addEventListener("submit",saveProduct);$("settingsForm").addEventListener("submit",saveSettings);
+  $("searchProducts").addEventListener("input",renderProducts);$("filterProducts").addEventListener("change",renderProducts);
+  $("pImage").addEventListener("change",e=>{selectedFile=e.target.files[0]||null;if(selectedFile){const url=URL.createObjectURL(selectedFile);$("imagePreview").src=url;$("imagePreview").style.display="block";}});
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-edit]");if(b){const p=products.find(x=>x.id===b.dataset.edit);if(p)openProduct(p);}});
+  $("productModal").addEventListener("click",e=>{if(e.target===$("productModal"))closeProduct();});
+  try { connect(); db.auth.getSession().then(({data})=>{if(data.session)enterApp(data.session);}); }
+  catch(err) { show($("loginMsg"),err.message,true); }
+})();
+</script>
+</body>
+</html>
